@@ -3,7 +3,7 @@
   "version": "12.0.0",
   "scripts": {
     "start": "ng serve",
-    "build": "ng build",
+    "build": "node ./node_modules/@angular/cli/bin/ng.js build",
     "test:topology": "tsc src/topology.ts --target ES2022 --module commonjs --outDir .test && node tests/topology.cjs",
     "test:planner": "tsc src/planner.ts --target ES2022 --module commonjs --outDir .test && node tests/planner.cjs",
     "test:shrink": "tsc src/shrink.ts --target ES2022 --module commonjs --strict --outDir .test && node tests/shrink.cjs",
