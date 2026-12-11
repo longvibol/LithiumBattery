@@ -1,0 +1,685 @@
+<div class="shell" [class.dark]="dark">
+  <aside [class.mobile-open]="menu">
+    <div class="brand">
+      <span>⚡</span>
+      <div>{{brand}}</div>
+    </div>
+    <label class="nav-search">
+      <input
+        [(ngModel)]="navQuery"
+        placeholder="Search navigation"
+        style="margin-top: 10px"
+      /> </label
+    ><button
+      *ngFor="let t of visibleTabs"
+      (click)="navigate(t)"
+      [class.active]="tab===t"
+      [attr.aria-current]="tab===t?'page':null"
+    >
+      {{t}}
+    </button>
+    <p *ngIf="!visibleTabs.length">No matching module</p>
+  </aside>
+  <main>
+    <header class="topbar">
+      <button class="mobile-menu" (click)="menu=!menu">☰ Modules</button
+      ><small>Community workspace / {{tab}}</small
+      ><span id="sync-status" role="status">Saved on this browser</span
+      ><button (click)="backup()">Backup</button
+      ><button (click)="dark=!dark">{{dark?'Light mode':'Dark mode'}}</button>
+    </header>
+    <h1>{{tab}}</h1>
+    <section *ngIf="tab==='Learning center'">
+      <h2>{{lang==='km'?'មជ្ឈមណ្ឌលសិក្សា':'Battery learning center'}}</h2>
+      <button (click)="lang=lang==='en'?'km':'en'">English / ខ្មែរ</button>
+      <article *ngFor="let lesson of lessons; index as i">
+        <h3>{{i+1}}</h3>
+        <p>{{lang==='km'?lesson.km:lesson.en}}</p>
+      </article>
+      <button (click)="navigate('Start here')">Open beginner calculator</button>
+    </section>
+    <community-3d *ngIf="tab==='WebGL Studio'" [s]="s" [p]="p"></community-3d>
+    <section *ngIf="tab==='Datasheet library'">
+      <label>Search manufacturers<input [(ngModel)]="query" /></label>
+      <p *ngFor="let item of library">
+        <a
+          *ngIf="matches([item.name])"
+          [href]="item.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{item.name}}</a
+        >
+      </p>
+      <p>Manufacturer homepages; verify the exact cell model and revision.</p>
+    </section>
+    <section *ngIf="tab==='Community settings'">
+      <h2>Local workspace</h2>
+      <label
+        >Display brand<input
+          [(ngModel)]="brand"
+          (change)="saveBrand()" /></label
+      ><button (click)="backup()">Export backup</button
+      ><label
+        >Restore JSON backup<input
+          type="file"
+          accept=".json,application/json"
+          (change)="restoreFile($event)" /></label
+      ><button (click)="share()">Copy basic design link</button>
+      <p>
+        Links include series, parallel, chemistry and cell capacity only. No
+        customer records.
+      </p>
+      <button (click)="print()">Print current page / save PDF</button>
+      <p>
+        Feedback: use your hosting site's contact channel. No feedback server is
+        configured.
+      </p>
+    </section>
+    <div class="presets" *ngIf="tab==='Designer'||tab==='Engineering review'">
+      <button (click)="print()">Print / Save PDF</button
+      ><button (click)="share()">Share basic design</button>
+    </div>
+    <orders-page *ngIf="tab==='Production orders'"></orders-page
+    ><production-page
+      *ngIf="['Insulation paper','Cell holders','Insulation tape','Battery enclosures','Product labels','Quality control'].includes(tab)"
+      [kind]="tab"
+    ></production-page
+    ><shrink-page
+      [dimensions]="packagingDimensions"
+      *ngIf="tab==='Heat Shrink PVC'"
+    ></shrink-page>
+    <div
+      class="searchbar"
+      *ngIf="['Voltage tables','Materials','Diagnostics','Projects','Inventory','Customers','Cell matching','Component catalog'].includes(tab)"
+    >
+      <label
+        >Search {{tab.toLowerCase()}}<input
+          type="search"
+          [(ngModel)]="query"
+          placeholder="Search values, names or specifications" /></label
+      ><button (click)="query=''">Clear</button>
+    </div>
+    <div *ngIf="tab==='Start here'" class="wizard">
+      <section>
+        <h2>Plan a battery in three steps</h2>
+        <p>
+          No electrical formulas needed. Copy the values from your equipment
+          label and cell datasheet. If you do not know a value, ask a technician
+          rather than guessing.
+        </p>
+        <button style="margin-right: 10px" (click)="example()">
+          Load a practice example (48 V)
+        </button>
+        <button (click)="tab='Designer'">Advanced manual design</button>
+      </section>
+      <section>
+        <h2>1 · What equipment do you want to power?</h2>
+        <div class="fields">
+          <label
+            >Equipment nominal voltage (V)<input
+              type="number"
+              [(ngModel)]="targetV" /></label
+          ><label
+            >Minimum accepted voltage (V)<input
+              type="number"
+              [(ngModel)]="minV" /></label
+          ><label
+            >Maximum accepted voltage (V)<input
+              type="number"
+              [(ngModel)]="maxV" /></label
+          ><label
+            >Power consumption (W)<input
+              type="number"
+              [(ngModel)]="watts" /></label
+          ><label
+            >Desired runtime (hours)<input type="number" [(ngModel)]="hours"
+          /></label>
+        </div>
+        <p>Watts describe power; hours describe how long you need it.</p>
+      </section>
+      <section>
+        <h2>2 · What battery cells do you have?</h2>
+        <label
+          >Cell chemistry<select [(ngModel)]="chem">
+            <option value="LFP">LiFePO₄</option>
+            <option value="LiIon">Li-ion</option>
+          </select></label
+        ><label class="checkline"
+          ><input type="checkbox" [(ngModel)]="custom" /> Enter custom cell
+          voltage limits from datasheet</label
+        >
+        <div class="fields" *ngIf="custom">
+          <label
+            >Minimum cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customLow" /></label
+          ><label
+            >Nominal cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customNom" /></label
+          ><label
+            >Maximum cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customHigh"
+          /></label>
+        </div>
+        <div class="fields">
+          <label
+            >Capacity per cell (Ah)<input
+              type="number"
+              [(ngModel)]="ah" /></label
+          ><label
+            >Continuous current rating per cell (A)<input
+              type="number"
+              [(ngModel)]="rating" /></label
+          ><label
+            >Available cell count<input
+              type="number"
+              [(ngModel)]="stock" /></label
+          ><label
+            >Estimated system efficiency (%)<input
+              type="number"
+              [(ngModel)]="eff" /></label
+          ><label
+            >Usable energy (%)<input type="number" [(ngModel)]="usable"
+          /></label>
+        </div>
+        <p>
+          Voltage references: {{cellLow}} / {{cellNom}} / {{cellHigh}} V. Verify
+          these and all example values before use.
+        </p>
+      </section>
+      <section>
+        <h2>3 · Compare calculated candidates</h2>
+        <p>
+          Series (S) increases voltage; parallel (P) increases capacity. Results
+          are ranked by proximity to your nominal voltage, then cell count. They
+          are not approved designs.
+        </p>
+        <p *ngIf="!suggestions.length" class="notice">
+          No candidate. Check voltage limits, runtime, available cells and all
+          positive input values.
+        </p>
+        <div class="candidate" *ngFor="let c of suggestions">
+          <h2>{{c.s}}S{{c.p}}P · {{c.cells}} cells</h2>
+          <p>
+            {{c.v|number:'1.1-2'}} V nominal · {{c.energy|number:'1.0-1'}} Wh ·
+            {{c.runtime|number:'1.1-2'}} estimated hours
+          </p>
+          <p>
+            Voltage window {{c.low|number:'1.1-2'}}–{{c.high|number:'1.1-2'}} V
+            · estimated load {{c.current|number:'1.1-2'}} A
+          </p>
+          <button (click)="s=c.s;p=c.p;tab='Designer'">
+            Review calculation
+          </button>
+          <button (click)="s=c.s;p=c.p;tab='3D Studio'">View 3D concept</button>
+        </div>
+        <p class="notice">
+          Before building: verify surge current, BMS, charger, fuses,
+          insulation, thermal design and cell matching with a qualified
+          technician. Never use this visualization as a wiring instruction.
+        </p>
+      </section>
+    </div>
+    <div class="grid" *ngIf="tab==='Designer'">
+      <section>
+        <h2>Pack requirements</h2>
+        <label
+          >Chemistry<select [(ngModel)]="chem">
+            <option value="LFP">LiFePO₄ 3.2 V</option>
+            <option value="LiIon">Li-ion 3.7 V</option>
+          </select></label
+        ><label class="checkline"
+          ><input type="checkbox" [(ngModel)]="custom" /> Enter custom cell
+          voltage limits from datasheet</label
+        >
+        <div class="fields" *ngIf="custom">
+          <label
+            >Minimum cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customLow" /></label
+          ><label
+            >Nominal cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customNom" /></label
+          ><label
+            >Maximum cell V<input
+              type="number"
+              step="0.01"
+              [(ngModel)]="customHigh"
+          /></label>
+        </div>
+        <div class="presets">
+          <button
+            *ngFor="let n of (chem==='LFP'?[4,8,16,19,24]:[3,6,7,10,13,16,20])"
+            (click)="s=n"
+          >
+            {{n}}S
+          </button>
+        </div>
+        <div class="fields">
+          <label>Series<input type="number" [(ngModel)]="s" /></label
+          ><label>Parallel<input type="number" [(ngModel)]="p" /></label
+          ><label>Cell Ah<input type="number" [(ngModel)]="ah" /></label
+          ><label
+            >Cell continuous rating A<input
+              type="number"
+              [(ngModel)]="rating" /></label
+          ><label>Load W<input type="number" [(ngModel)]="watts" /></label
+          ><label>Efficiency %<input type="number" [(ngModel)]="eff" /></label
+          ><label
+            >Usable energy %<input type="number" [(ngModel)]="usable" /></label
+          ><label>Target Ah<input type="number" [(ngModel)]="target" /></label>
+        </div>
+        <button (click)="tab='3D Studio'" [disabled]="!valid">
+          Open 3D view
+        </button>
+        <button (click)="size()">Calculate parallel count</button>
+      </section>
+      <section *ngIf="valid;else invalid">
+        <h2>Pack estimates</h2>
+        <h1>{{s}}S{{p}}P</h1>
+        <div class="fields metrics">
+          <div>Nominal<strong>{{nom|number:'1.1-2'}} V</strong></div>
+          <div>Capacity<strong>{{p*ah|number:'1.1-2'}} Ah</strong></div>
+          <div>Energy<strong>{{energy|number:'1.1-2'}} Wh</strong></div>
+          <div>Cells<strong>{{s*p}}</strong></div>
+        </div>
+        <p>
+          Reference voltage range: {{low|number:'1.1-2'}} –
+          {{full|number:'1.1-2'}} V
+        </p>
+        <p>
+          BMS search criteria: {{s}}S, {{chem}}, estimated load
+          {{current|number:'1.1-2'}} A before surge and margin review.
+        </p>
+        <p>
+          Full charge reference: {{full|number:'1.1-2'}} V. Verify charger and
+          cell limits.
+        </p>
+        <p>Runtime: {{energy*usable/100*eff/100/watts|number:'1.1-2'}} hours</p>
+        <div class="notice" *ngIf="current>p*rating">
+          Cell current rating exceeded.
+        </div>
+        <div class="notice" *ngIf="full>=60">
+          High DC voltage: specialist review required.
+        </div>
+      </section>
+      <ng-template #invalid
+        ><section>
+          Invalid inputs. S 1–72, P 1–1000, positive values, percentages ≤100.
+        </section></ng-template
+      >
+      <section *ngIf="valid">
+        <h2>Conceptual topology</h2>
+        <div class="groups">
+          <div *ngFor="let g of groups">S{{g}}<br />▰<br />{{p}} cells</div>
+        </div>
+        <p>Series groups with parallel cells; not a physical wiring diagram.</p>
+      </section>
+    </div>
+    <section *ngIf="tab==='Materials'" class="filters">
+      <label
+        >Material<select [(ngModel)]="materialKind">
+          <option value="all">All materials</option>
+          <option value="wire">AWG wire</option>
+          <option value="strip">Nickel strip</option>
+        </select></label
+      ><label
+        >Minimum listed reference current (A)<input
+          type="number"
+          min="0"
+          [(ngModel)]="minAmps" /></label
+      ><button (click)="minAmps=null;materialKind='all';query=''">
+        Reset filters
+      </button>
+    </section>
+    <ng-container
+      *ngIf="['Voltage tables','Materials','Component catalog'].includes(tab)"
+      ><ng-container
+        *ngFor="let k of (tab==='Voltage tables'?['voltage']:tab==='Component catalog'?['catalog']:materialKind==='wire'?['awg']:materialKind==='strip'?['nickel']:['awg','nickel'])"
+        ><ng-container
+          *ngTemplateOutlet="referenceTable;context:{$implicit:k}"
+        ></ng-container></ng-container
+    ></ng-container>
+    <div class="grid" *ngIf="tab==='Diagnostics'">
+      <section>
+        <h2>Capacity diagnostics</h2>
+        <label>Original Ah<input type="number" [(ngModel)]="original" /></label
+        ><label>Measured Ah<input type="number" [(ngModel)]="measured" /></label
+        ><label
+          >Remaining Ah<input type="number" [(ngModel)]="remaining" /></label
+        ><label>Current A<input type="number" [(ngModel)]="amps" /></label>
+        <p>SOH: {{ratio(measured,original)|percent:'1.1-2'}}</p>
+        <p>
+          SOC:
+          {{remaining<=measured?(ratio(remaining,measured)|percent:'1.1-2'):'Invalid'}}
+        </p>
+        <p>C-rate: {{ratio(amps,measured)|number:'1.2-2'}} C</p>
+      </section>
+      <ng-container
+        *ngTemplateOutlet="referenceTable;context:{$implicit:'soc'}"
+      ></ng-container>
+    </div>
+    <div class="notice" *ngIf="storageError">{{storageError}}</div>
+    <section *ngIf="tab==='3D Studio'">
+      <h2>Interactive 3D pack model</h2>
+      <p>Conceptual geometry • not a wiring or fabrication drawing</p>
+      <div class="fields">
+        <label>Series<input type="number" [(ngModel)]="s" /></label
+        ><label>Parallel<input type="number" [(ngModel)]="p" /></label
+        ><label
+          >Cell shape<select [(ngModel)]="shape">
+            <option value="cylinder">Cylindrical</option>
+            <option value="prism">Prismatic</option>
+          </select></label
+        ><label
+          >Rotation<input
+            type="range"
+            min="0"
+            max="360"
+            [(ngModel)]="angle" /></label
+        ><label
+          >Tilt<input
+            type="range"
+            min="15"
+            max="80"
+            [(ngModel)]="tilt" /></label
+        ><label
+          >Exploded spacing<input
+            type="range"
+            min="0"
+            max="12"
+            [(ngModel)]="explode"
+        /></label>
+      </div>
+      <button (click)="spin=!spin">
+        {{spin?'Pause rotation':'Animate rotation'}}
+      </button>
+      <button (click)="angle=35;tilt=55;explode=0;spin=false">Reset view</button
+      ><wiring-studio
+        (packaging)="openPackaging($event)"
+        *ngIf="valid"
+        [s]="s"
+        [p]="p"
+        [shape]="shape"
+        [chem]="chem"
+      ></wiring-studio>
+      <p *ngIf="!valid">Correct pack inputs in Designer.</p>
+    </section>
+    <section *ngIf="tab==='Smart selector'">
+      <h2>Equipment voltage and energy matching</h2>
+      <label
+        >Chemistry<select [(ngModel)]="chem">
+          <option value="LFP">LiFePO₄</option>
+          <option value="LiIon">Li-ion</option>
+        </select></label
+      >
+      <div class="fields">
+        <label
+          >Target nominal V<input type="number" [(ngModel)]="targetV" /></label
+        ><label
+          >Equipment minimum V<input type="number" [(ngModel)]="minV" /></label
+        ><label
+          >Equipment maximum V<input type="number" [(ngModel)]="maxV" /></label
+        ><label
+          >Target stored Wh<input type="number" [(ngModel)]="targetWh" /></label
+        ><label>Cell Ah<input type="number" [(ngModel)]="ah" /></label>
+      </div>
+      <p>
+        Filters the full reference voltage window; does not certify
+        compatibility.
+      </p>
+      <table>
+        <tr>
+          <th>Pack</th>
+          <th>Nominal V</th>
+          <th>Cells</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let c of candidates">
+          <td>{{c.s}}S{{c.p}}P</td>
+          <td>{{c.v|number:'1.1-2'}}</td>
+          <td>{{c.s*c.p}}</td>
+          <td><button (click)="s=c.s;p=c.p;tab='Designer'">Review</button></td>
+        </tr>
+      </table>
+      <p *ngIf="!candidates.length">
+        No matching configuration. Check equipment limits and inputs.
+      </p>
+    </section>
+    <section *ngIf="tab==='Projects'">
+      <h2>Project costing & bill of materials</h2>
+      <label>Project name<input [(ngModel)]="name" /></label
+      ><label>Customer<input [(ngModel)]="customer" /></label>
+      <div class="fields">
+        <label
+          >Cell unit cost (USD)<input
+            type="number"
+            [(ngModel)]="cellCost" /></label
+        ><label>BMS cost<input type="number" [(ngModel)]="bmsCost" /></label
+        ><label
+          >Other materials & labor<input
+            type="number"
+            [(ngModel)]="otherCost" /></label
+        ><label>Selling price<input type="number" [(ngModel)]="price" /></label>
+      </div>
+      <p>
+        {{s}}S{{p}}P • {{s*p}} cells • 1 compatible BMS • charger, fuse,
+        conductors and enclosure require separate verification.
+      </p>
+      <p>
+        Estimated cost: {{cost|currency:'USD'}} • Gross difference:
+        {{price-cost|currency:'USD'}}
+      </p>
+      <button
+        (click)="saveProject()"
+        [disabled]="!valid||!name.trim()||cellCost<0||bmsCost<0||otherCost<0||price<0"
+      >
+        {{projectIndex>=0?'Update opened project':'Save new project'}}
+      </button>
+      <button *ngIf="projectIndex>=0" (click)="projectIndex=-1">
+        Save as new instead
+      </button>
+      <button (click)="print()">Print / PDF</button>
+      <button (click)="exportData()">Export workshop JSON</button>
+      <table>
+        <tr>
+          <th>Project</th>
+          <th>Pack</th>
+          <th>Actions</th>
+        </tr>
+        <tr *ngFor="let r of filtered(projects)">
+          <td>{{r.x.name}} / {{r.x.customer}}</td>
+          <td>{{r.x.s}}S{{r.x.p}}P</td>
+          <td>
+            <button (click)="openProject(r.x)">Open</button>
+            <button (click)="editRecord('projects',r.i)">Edit</button>
+            <button class="danger-action" (click)="remove('projects',r.i)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </table>
+    </section>
+    <section *ngIf="tab==='Inventory'">
+      <h2>Workshop stock register</h2>
+      <label>Item / model<input [(ngModel)]="item" /></label
+      ><label>Quantity<input type="number" [(ngModel)]="qty" /></label
+      ><label>Unit cost USD<input type="number" [(ngModel)]="unitCost" /></label
+      ><button (click)="add('inventory')">Add stock record</button>
+      <table>
+        <tr>
+          <th>Item</th>
+          <th>Quantity</th>
+          <th>Value</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let r of filtered(inventory)">
+          <td>{{r.x.item}}</td>
+          <td>{{r.x.qty}}</td>
+          <td>{{r.x.qty*r.x.unitCost|currency:'USD'}}</td>
+          <td>
+            <button (click)="editRecord('inventory',r.i)">Edit</button>
+            <button class="danger-action" (click)="remove('inventory',r.i)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </table>
+    </section>
+    <section *ngIf="tab==='Customers'">
+      <h2>Customer register</h2>
+      <label>Name<input [(ngModel)]="customer" /></label
+      ><label>Contact<input [(ngModel)]="contact" /></label
+      ><button (click)="add('customers')">Add customer</button>
+      <table>
+        <tr>
+          <th>Name</th>
+          <th>Contact</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let r of filtered(customers)">
+          <td>{{r.x.name}}</td>
+          <td>{{r.x.contact}}</td>
+          <td>
+            <button (click)="editRecord('customers',r.i)">Edit</button>
+            <button class="danger-action" (click)="remove('customers',r.i)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </table>
+    </section>
+    <section *ngIf="tab==='Cell matching'">
+      <h2>Cell measurement register</h2>
+      <label>Cell ID<input [(ngModel)]="cellId" /></label>
+      <div class="fields">
+        <label
+          >Measured voltage<input type="number" [(ngModel)]="cellV" /></label
+        ><label>Measured Ah<input type="number" [(ngModel)]="cellAh" /></label
+        ><label
+          >Internal resistance mΩ<input type="number" [(ngModel)]="cellIR"
+        /></label>
+      </div>
+      <button (click)="add('measurements')">Record measurement</button>
+      <table>
+        <tr>
+          <th>ID</th>
+          <th>V</th>
+          <th>Ah</th>
+          <th>mΩ</th>
+          <th></th>
+        </tr>
+        <tr *ngFor="let r of filtered(measurements)">
+          <td>{{r.x.id}}</td>
+          <td>{{r.x.v}}</td>
+          <td>{{r.x.ah}}</td>
+          <td>{{r.x.ir}}</td>
+          <td>
+            <button (click)="editRecord('measurements',r.i)">Edit</button>
+            <button class="danger-action" (click)="remove('measurements',r.i)">
+              Delete
+            </button>
+          </td>
+        </tr>
+      </table>
+      <p>
+        Records only; matching tolerances depend on cell model, temperature and
+        test method.
+      </p>
+    </section>
+    <engineering-review
+      *ngIf="tab==='Engineering review'"
+      [s]="s"
+      [p]="p"
+      [chem]="chem"
+      [nominal]="cellNom"
+    ></engineering-review
+    ><ng-template #referenceTable let-k
+      ><section class="reference-panel">
+        <h2>
+          {{k==='voltage'?'Series voltage references':k==='awg'?'AWG wire
+          references':k==='nickel'?'Nickel strip references':k==='soc'?'LFP SOC
+          references':'Component catalog'}}
+        </h2>
+        <p>
+          Editable reference data only — not used to change engineering
+          calculations. Verify sources and manufacturer specifications.
+        </p>
+        <div class="actions">
+          <button (click)="editRef(k)">+ Add reference</button
+          ><button *ngIf="k!=='catalog'" (click)="resetRef(k)">
+            Restore defaults</button
+          ><span>{{refRows(k).length}} matching records</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <tr>
+              <th *ngFor="let f of refFields[k]">{{f}}</th>
+              <th>Actions</th>
+            </tr>
+            <tr *ngFor="let row of refRows(k)">
+              <td *ngFor="let v of row.r">{{v}}</td>
+              <td>
+                <button (click)="editRef(k,row.i)">Edit</button>
+                <button class="danger-action" (click)="deleteRef(k,row.i)">
+                  Delete
+                </button>
+              </td>
+            </tr>
+          </table>
+        </div>
+        <p *ngIf="!refRows(k).length">No matching records.</p>
+      </section></ng-template
+    >
+    <div class="editor-overlay" *ngIf="refKey||editKey">
+      <section
+        class="editor-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Edit record"
+      >
+        <ng-container *ngIf="refKey"
+          ><h2>{{refIndex<0?'Create reference':'Edit reference'}}</h2>
+          <div class="fields">
+            <label *ngFor="let f of refFields[refKey];let i=index"
+              >{{f}}<input
+                [type]="textField(refKey,i)?'text':'number'"
+                step="any"
+                [(ngModel)]="refDraft[i]"
+            /></label>
+          </div>
+          <p class="notice" *ngIf="refError">{{refError}}</p>
+          <button (click)="saveRef()">Save reference</button>
+          <button (click)="refKey=''">Cancel</button></ng-container
+        ><ng-container *ngIf="editKey"
+          ><h2>Edit {{editKey}} record</h2>
+          <div class="fields">
+            <label *ngFor="let f of recordFields[editKey]"
+              >{{f}}<input
+                [type]="recordText(f)?'text':'number'"
+                step="any"
+                [(ngModel)]="recordDraft[f]"
+            /></label>
+          </div>
+          <p class="notice" *ngIf="recordError">{{recordError}}</p>
+          <button (click)="saveRecord()">Save changes</button>
+          <button (click)="editKey=''">Cancel</button></ng-container
+        >
+      </section>
+    </div>
+    <footer>
+      Source: Lithium Battery Technology, Power Solar Experts Academy (2026).
+      Selected tables only. Course charger summary has inconsistent 48V Li-ion
+      value; explicit 13S formula gives 54.6V. Verify all manufacturer
+      specifications.
+    </footer>
+  </main>
+</div>

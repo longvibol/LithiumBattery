@@ -1,0 +1,5 @@
+export interface PlanInput {nominal:number; low:number; high:number; ah:number; rating:number; watts:number; hours:number; efficiency:number; usable:number; target:number; min:number; max:number; stock:number}
+export function plans(x:PlanInput){
+ if(Object.values(x).some(v=>!Number.isFinite(v)||v<=0)||x.low>=x.nominal||x.nominal>=x.high||x.min>=x.max||x.target<x.min||x.target>x.max||x.efficiency>100||x.usable>100||!Number.isInteger(x.stock))return [];
+ const result=[];for(let s=1;s<=72;s++){if(s*x.low<x.min||s*x.high>x.max)continue;const current=x.watts/(s*x.low*x.efficiency/100);const p=Math.max(1,Math.ceil(x.watts*x.hours/(s*x.nominal*x.ah*x.efficiency/100*x.usable/100)),Math.ceil(current/x.rating));if(p>1000||s*p>x.stock)continue;result.push({s,p,v:s*x.nominal,low:s*x.low,high:s*x.high,cells:s*p,energy:s*x.nominal*p*x.ah,current,runtime:s*x.nominal*p*x.ah*x.efficiency/100*x.usable/100/x.watts});}return result.sort((a,b)=>Math.abs(a.v-x.target)-Math.abs(b.v-x.target)||a.cells-b.cells);
+}

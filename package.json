@@ -1,0 +1,30 @@
+{
+  "name": "battery-studio",
+  "version": "12.0.0",
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build",
+    "test:topology": "tsc src/topology.ts --target ES2022 --module commonjs --outDir .test && node tests/topology.cjs",
+    "test:planner": "tsc src/planner.ts --target ES2022 --module commonjs --outDir .test && node tests/planner.cjs",
+    "test:shrink": "tsc src/shrink.ts --target ES2022 --module commonjs --strict --outDir .test && node tests/shrink.cjs",
+    "test:packaging": "tsc src/packaging.ts --target ES2022 --module commonjs --strict --outDir .test && node tests/packaging.cjs",
+    "test:production": "tsc src/production.ts --target ES2022 --module commonjs --strict --outDir .test && node tests/production.cjs"
+  },
+  "dependencies": {
+    "@angular/core": "^20.0.0",
+    "@angular/common": "^20.0.0",
+    "@angular/compiler": "^20.0.0",
+    "@angular/platform-browser": "^20.0.0",
+    "@angular/forms": "^20.0.0",
+    "rxjs": "~7.8.0",
+    "zone.js": "~0.15.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@angular/cli": "^20.0.0",
+    "@angular/build": "^20.0.0",
+    "@angular/compiler-cli": "^20.0.0",
+    "typescript": "~5.8.3",
+    "@types/three": "^0.180.0"
+  }
+}

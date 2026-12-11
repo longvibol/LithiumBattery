@@ -1,0 +1,2 @@
+const assert=require('node:assert/strict');const {shrinkPlan}=require('../.test/shrink.js');
+const r=shrinkPlan(70,40,150,5,30,48,'retained',[110,120,140],2);assert.equal(r.flat,115.5);assert.equal(r.selected,120);assert.equal(r.cut,180);assert.equal(r.shrunk,57.599999999999994);assert.equal(r.cost,.36);assert.equal(shrinkPlan(70,40,150,5,30,48,'retained',[110],0).selected,null);assert.equal(shrinkPlan(0,40,150,5,30,48,'retained',[120],0),null);assert.equal(shrinkPlan(70,40,150,5,30,48,'reduction',[120],0).shrunk,62.400000000000006);console.log('Heat shrink tests passed');
