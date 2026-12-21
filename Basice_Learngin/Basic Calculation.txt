@@ -1,0 +1,12 @@
+ជាទូរទៅថ្មី size 18650 ប្រភេទ Lithium_Ion មាន៖
+
+- I = 2000mAh = 2Ah
+- VL = 3.7 V
+- VH = 4.2 V
+
+ចង់បាន 12 V MAX = 12 v / 4.2 v = 2.85 បង្គត់ ឡើង 3S (មានន័យថា​ ថ្មី ៣គ្រាប់ត ជាសេរីគ្នា) 
+
+- V Max from battery = 4.2 v Max X 3 battery = 12.6 V  
+
+==> Wh = V_Max x I = 12.6v X 2Ah = 25.2 Wh (Max) 
+==> Wh = V_Min x I = 11.3v X 2Ah = 22.2 Wh (Max) 
